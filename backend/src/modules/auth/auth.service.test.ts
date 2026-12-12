@@ -2,7 +2,9 @@ import { registerUser, loginUser } from './auth.service';
 import { prisma } from '../../config/db';
 
 describe('Auth Service - Register', () => {
-  beforeEach(async () => {
+    beforeEach(async () => {
+    await prisma.booking.deleteMany();
+    await prisma.event.deleteMany();
     await prisma.user.deleteMany();
   });
 
@@ -37,7 +39,9 @@ describe('Auth Service - Register', () => {
 });
 
 describe('Auth Service - Login', () => {
-  beforeEach(async () => {
+    beforeEach(async () => {
+    await prisma.booking.deleteMany();
+    await prisma.event.deleteMany();
     await prisma.user.deleteMany();
     await registerUser('login@example.com', 'password123');
   });

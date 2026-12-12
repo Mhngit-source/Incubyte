@@ -51,3 +51,44 @@ export const createBooking = async (userId: string, eventId: string, tickets: nu
 
   return booking;
 };
+
+
+export const cancelBooking = async (userId: string, bookingId: string) => {
+  const booking = await prisma.booking.findUnique({
+    where: { id: bookingId },
+    include: { event: true },
+  });
+
+  if (!booking) {
+    throw new Error('Booking not found');
+  }
+
+  if (booking.userId !== userId) {
+    throw new Error('You can only cancel your own booking');
+  }
+
+  if (booking.status === 'CANCELLED') {
+    throw new Error('Booking is already cancelled');
+  }
+
+  if (new Date(booking.event.dateTime) < new Date()) {
+    throw new Error('Cannot cancel past events');
+  }
+
+  const [updatedBooking] = await prisma.$transaction([
+    prisma.booking.update({
+      where: { id: bookingId },
+      data: { status: 'CANCELLED' },
+    }),
+    prisma.event.update({
+      where: { id: booking.eventId },
+      data: {
+        seatsAvailable: {
+          increment: booking.tickets,
+        },
+      },
+    }),
+  ]);
+
+  return updatedBooking;
+};
