@@ -68,3 +68,83 @@ describe('Events Service - Create', () => {
     );
   });
 });
+
+describe('Events Service - Search', () => {
+  beforeEach(async () => {
+    await prisma.booking.deleteMany();
+    await prisma.event.deleteMany();
+
+    // Create some dummy events for testing
+    await prisma.event.createMany({
+      data: [
+        {
+          eventCode: 'EVT-101',
+          name: 'Rock Concert',
+          venue: 'Stadium A',
+          category: 'concert',
+          dateTime: new Date('2027-05-01T10:00:00Z'),
+          ticketPrice: 150,
+          seatsAvailable: 1000,
+        },
+        {
+          eventCode: 'EVT-102',
+          name: 'Tech Conference',
+          venue: 'Convention Center',
+          category: 'conference',
+          dateTime: new Date('2027-06-15T09:00:00Z'),
+          ticketPrice: 300,
+          seatsAvailable: 500,
+        },
+        {
+          eventCode: 'EVT-103',
+          name: 'Jazz Night',
+          venue: 'Stadium A',
+          category: 'concert',
+          dateTime: new Date('2027-07-20T20:00:00Z'),
+          ticketPrice: 80,
+          seatsAvailable: 200,
+        }
+      ],
+    });
+  });
+
+  afterAll(async () => {
+    await prisma.$disconnect();
+  });
+
+  it('should search by name (partial match)', async () => {
+    const { searchEvents } = require('./events.service');
+    const results = await searchEvents({ name: 'Tech' });
+    expect(results).toHaveLength(1);
+    expect(results[0].name).toBe('Tech Conference');
+  });
+
+  it('should search by venue', async () => {
+    const { searchEvents } = require('./events.service');
+    const results = await searchEvents({ venue: 'Stadium A' });
+    expect(results).toHaveLength(2);
+  });
+
+  it('should search by category', async () => {
+    const { searchEvents } = require('./events.service');
+    const results = await searchEvents({ category: 'conference' });
+    expect(results).toHaveLength(1);
+    expect(results[0].name).toBe('Tech Conference');
+  });
+
+  it('should search by price range (min and max)', async () => {
+    const { searchEvents } = require('./events.service');
+    const results = await searchEvents({ minPrice: 100, maxPrice: 200 });
+    expect(results).toHaveLength(1);
+    expect(results[0].name).toBe('Rock Concert');
+  });
+
+  it('should search by date range', async () => {
+    const { searchEvents } = require('./events.service');
+    const results = await searchEvents({ 
+      startDate: new Date('2027-06-01T00:00:00Z'), 
+      endDate: new Date('2027-08-01T00:00:00Z') 
+    });
+    expect(results).toHaveLength(2); // Tech Conference and Jazz Night
+  });
+});
