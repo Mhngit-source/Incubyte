@@ -33,3 +33,47 @@ export const createEvent = async (data: CreateEventDTO) => {
 
   return event;
 };
+
+interface SearchEventDTO {
+  name?: string;
+  venue?: string;
+  category?: string;
+  startDate?: Date;
+  endDate?: Date;
+  minPrice?: number;
+  maxPrice?: number;
+}
+
+export const searchEvents = async (filters: SearchEventDTO) => {
+  const { name, venue, category, startDate, endDate, minPrice, maxPrice } = filters;
+
+  const whereClause: any = {};
+
+  if (name) {
+    whereClause.name = { contains: name };
+  }
+
+  if (venue) {
+    whereClause.venue = { contains: venue };
+  }
+
+  if (category) {
+    whereClause.category = { equals: category };
+  }
+
+  if (startDate || endDate) {
+    whereClause.dateTime = {};
+    if (startDate) whereClause.dateTime.gte = startDate;
+    if (endDate) whereClause.dateTime.lte = endDate;
+  }
+
+  if (minPrice !== undefined || maxPrice !== undefined) {
+    whereClause.ticketPrice = {};
+    if (minPrice !== undefined) whereClause.ticketPrice.gte = minPrice;
+    if (maxPrice !== undefined) whereClause.ticketPrice.lte = maxPrice;
+  }
+
+  return prisma.event.findMany({
+    where: whereClause,
+  });
+};
